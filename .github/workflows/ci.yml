@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 0
 
       # Distribution is configured in .nx/ci-config.yaml
-      - run: npx nx start-ci-run
+      - run: npx nx-cloud start-workers
 
       - uses: actions/setup-node@v5
         with:
