@@ -1,5 +1,5 @@
 dte:
-  distribute-on: 3 linux-medium-js
+  distribute-on: 4 linux-medium-js
 
 lifecycle:
   stop-after:
