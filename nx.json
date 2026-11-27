@@ -72,5 +72,7 @@
       "inputs": ["default"]
     }
   },
-  "analytics": false
+  "analytics": false,
+  "nxCloudUrl": "https://snapshot.nx.app",
+  "nxCloudId": "6b09c540954dbd94f1b26331"
 }
