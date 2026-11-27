@@ -1,12 +1,5 @@
 dte:
   distribute-on: 4 linux-medium-js
-  # Temporary: run each heavy task alone on its agent until Nx Cloud has
-  # resource profiles for them. Remove once packing can size heavy tasks.
-  assignment-rules:
-    - targets: [heavy]
-      run-on:
-        - agent: linux-medium-js
-          parallelism: 1
 
 lifecycle:
   stop-after:
