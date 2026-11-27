@@ -1,0 +1,15 @@
+dte:
+  distribute-on: 3 linux-medium-js
+
+lifecycle:
+  stop-after:
+    - heavy
+    - medium
+    - small
+
+workers:
+  with-env-vars:
+    - NX_CLOUD_CONTINUOUS_ASSIGNMENT
+    - NX_CLOUD_AUTO_TASK_PACKING
+    - NX_CLOUD_AGENT_TASK_QUEUE
+    - NX_CLOUD_BUFFER_TASK_COMPLETIONS

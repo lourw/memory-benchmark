@@ -1,4 +1,5 @@
 {
+  "bust": 1,
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
@@ -8,7 +9,10 @@
       "!{projectRoot}/tsconfig.spec.json",
       "!{projectRoot}/src/test-setup.[jt]s"
     ],
-    "sharedGlobals": []
+    "sharedGlobals": [
+      "{workspaceRoot}/nx.json",
+      "{workspaceRoot}/tools/scripts/memory-task.mjs"
+    ]
   },
   "plugins": [
     {
@@ -51,15 +55,21 @@
       }
     }
   ],
-  "release": {
-    "projects": ["!utils", "!@org/source"],
-    "version": {
-      "preVersionCommand": "npx nx run-many -t build"
-    }
-  },
   "targetDefaults": {
     "test": {
       "dependsOn": ["^build"]
+    },
+    "heavy": {
+      "cache": true,
+      "inputs": ["default"]
+    },
+    "medium": {
+      "cache": true,
+      "inputs": ["default"]
+    },
+    "small": {
+      "cache": true,
+      "inputs": ["default"]
     }
   },
   "analytics": false

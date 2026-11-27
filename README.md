@@ -1,208 +1,58 @@
-# Nx TypeScript Repository
+# memory-benchmark
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+A DTE benchmark for memory-bound task packing. Its tasks are sized against the
+agent's memory, so packing is limited by memory, not by parallelism or CPU.
+Each task allocates a fixed share of the agent's memory, keeps it resident,
+uses almost no CPU, and exits after a fixed time.
 
-✨ A repository showcasing key [Nx](https://nx.dev) features for TypeScript monorepos ✨
+| Tier     | Tasks | Memory per task | Duration  | Target   |
+| -------- | ----- | --------------- | --------- | -------- |
+| `heavy`  | 12    | 60-75%          | 180-300 s | `heavy`  |
+| `medium` | 24    | 12-22%          | 60-150 s  | `medium` |
+| `small`  | 60    | 2-6%            | 5-30 s    | `small`  |
 
-🚀 If you haven't connected to Nx Cloud yet, [complete your setup here](https://cloud.nx.app/get-started). Get faster builds with remote caching, distributed task execution, and self-healing CI. [See how your workspace can benefit](#nx-cloud).
+Two heavy tasks never fit on one agent. A heavy task leaves 25-40% of the agent
+free, enough for one medium task or a handful of small ones. The heavy tasks
+are the longest, so they start first. With 3 agents they set a floor of about
+16 minutes. If top-up and backfill fill the room beside each heavy task with
+medium and small tasks, the run finishes close to that floor. If they don't,
+the medium and small tasks run after the heavy ones and the run takes longer.
 
-## 📦 Project Overview
+Memory is measured from the whole task process, so the resource profiles see
+the shares in the table. Profiles need a run or two to settle before packing
+uses them.
 
-This repository demonstrates a production-ready TypeScript monorepo with:
-
-- **3 Publishable Packages** - Ready for NPM publishing
-
-  - `@org/strings` - String manipulation utilities
-  - `@org/async` - Async utility functions with retry logic
-  - `@org/colors` - Color conversion and manipulation utilities
-
-- **1 Internal Library**
-  - `@org/utils` - Shared utilities (private, not published)
-
-## 🚀 Quick Start
-
-```bash
-# Clone the repository
-git clone <your-fork-url>
-cd typescript-template
-
-# Install dependencies
-npm install
-
-# Build all packages
-npx nx run-many -t build
-
-# Run tests
-npx nx run-many -t test
-
-# Lint all projects
-npx nx run-many -t lint
-
-# Run everything in parallel
-npx nx run-many -t lint test build --parallel=3
-
-# Visualize the project graph
-npx nx graph
-```
-
-## ⭐ Featured Nx Capabilities
-
-This repository showcases several powerful Nx features:
-
-### 1. 🔒 Module Boundaries
-
-Enforces architectural constraints using tags. Each package has specific dependencies it can use:
-
-- `scope:shared` (utils) - Can be used by all packages
-- `scope:strings` - Can only depend on shared utilities
-- `scope:async` - Can only depend on shared utilities
-- `scope:colors` - Can only depend on shared utilities
-
-**Try it out:**
+## Running
 
 ```bash
-# See the current project graph and boundaries
-npx nx graph
-
-# View a specific project's details
-npx nx show project @org/strings --web
+npx nx run-many -t heavy medium small
 ```
 
-[Learn more about module boundaries →](https://nx.dev/docs/features/enforce-module-boundaries)
+CI runs this on 3 `linux-medium-js` agents (`.nx/ci-config.yaml`) with
+continuous assignment and task packing on (`.github/workflows/ci.yml`).
 
-### 2. 🛠️ Custom Run Commands
+Every task is cacheable. Bump `bust` in `nx.json` to make every task run again.
 
-Packages can define custom commands beyond standard build/test/lint:
+Environment variables for `tools/scripts/memory-task.mjs`:
+
+- `MEM_BENCH_AGENT_MB`: agent memory to size against. Defaults to the cgroup
+  limit (or total memory) on Linux, and to 2048 MB elsewhere.
+- `MEM_BENCH_TIME_SCALE`: multiplies every duration.
+
+A quick local run that stays small:
 
 ```bash
-# Run the custom build-base command for strings package
-npx nx run @org/strings:build-base
-
-# See all available targets for a project
-npx nx show project @org/strings
+MEM_BENCH_AGENT_MB=500 MEM_BENCH_TIME_SCALE=0.02 npx nx run-many -t heavy medium small
 ```
 
-### 3. 🔧 Self-Healing CI
+## Changing the tasks
 
-The CI pipeline includes `nx fix-ci` which automatically identifies and suggests fixes for common issues. To test it, you can make a change to `async-retry.spec.ts` so that it fails, and create a PR.
+Edit `TIERS` in `tools/scripts/generate-projects.mjs` and run:
 
 ```bash
-# Run tests and see the failure
-npx nx run @org/async:test
-
-# In CI, this command provides automated fixes
-npx nx fix-ci
+node tools/scripts/generate-projects.mjs
 ```
 
-[Learn more about self-healing CI →](https://nx.dev/docs/features/ci-features/self-healing-ci)
-
-### 4. 📦 Package Publishing
-
-Manage releases and publishing with Nx Release:
-
-```bash
-# Dry run to see what would be published
-npx nx release --dry-run
-
-# Version and release packages
-npx nx release
-
-# Publish only specific packages
-npx nx release publish --projects=@org/strings,@org/colors
-```
-
-[Learn more about Nx Release →](https://nx.dev/docs/features/manage-releases)
-
-## 📁 Project Structure
-
-```
-├── packages/
-│   ├── strings/     [scope:strings] - String utilities (publishable)
-│   ├── async/       [scope:async]   - Async utilities (publishable)
-│   ├── colors/      [scope:colors]  - Color utilities (publishable)
-│   └── utils/       [scope:shared]  - Shared utilities (private)
-├── nx.json          - Nx configuration
-├── tsconfig.json    - TypeScript configuration
-└── eslint.config.mjs - ESLint with module boundary rules
-```
-
-## 🏷️ Understanding Tags
-
-This repository uses tags to enforce module boundaries:
-
-| Package        | Tag             | Can Import From        |
-| -------------- | --------------- | ---------------------- |
-| `@org/utils`   | `scope:shared`  | Nothing (base library) |
-| `@org/strings` | `scope:strings` | `scope:shared`         |
-| `@org/async`   | `scope:async`   | `scope:shared`         |
-| `@org/colors`  | `scope:colors`  | `scope:shared`         |
-
-The ESLint configuration enforces these boundaries, preventing circular dependencies and maintaining clean architecture.
-
-## 🧪 Testing Module Boundaries
-
-To see module boundary enforcement in action:
-
-1. Try importing `@org/colors` into `@org/strings`
-2. Run `npx nx run @org/strings:lint`
-3. You'll see an error about violating module boundaries
-
-## 📚 Useful Commands
-
-```bash
-# Project exploration
-npx nx graph                                    # Interactive dependency graph
-npx nx list                                     # List installed plugins
-npx nx show project @org/strings --web              # View project details
-
-# Development
-npx nx run @org/strings:build                           # Build a specific package
-npx nx run @org/async:test                              # Test a specific package
-npx nx run @org/colors:lint                             # Lint a specific package
-
-# Running multiple tasks
-npx nx run-many -t build                       # Build all projects
-npx nx run-many -t test --parallel=3          # Test in parallel
-npx nx run-many -t lint test build            # Run multiple targets
-
-# Affected commands (great for CI)
-npx nx affected -t build                       # Build only affected projects
-npx nx affected -t test                        # Test only affected projects
-
-# Release management
-npx nx release --dry-run                       # Preview release changes
-npx nx release                                 # Create a new release
-```
-
-## Nx Cloud
-
-Nx Cloud ensures a [fast and scalable CI](https://nx.dev/nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
-
-- [Remote caching](https://nx.dev/docs/features/ci-features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/docs/features/ci-features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/docs/features/ci-features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/docs/features/ci-features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Install Nx Console
-
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
-
-[Install Nx Console &raquo;](https://nx.dev/docs/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## 🔗 Learn More
-
-- [Nx Documentation](https://nx.dev/docs)
-- [Crafting Your Workspace Tutorial](https://nx.dev/docs/getting-started/tutorials/crafting-your-workspace)
-- [Module Boundaries](https://nx.dev/docs/features/enforce-module-boundaries)
-- [Releasing Packages](https://nx.dev/docs/features/manage-releases)
-- [Nx Cloud](https://nx.dev/nx-cloud)
-
-## 💬 Community
-
-Join the Nx community:
-
-- [Discord](https://go.nx.dev/community)
-- [X (Twitter)](https://twitter.com/nxdevtools)
-- [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [YouTube](https://www.youtube.com/@nxdevtools)
-- [Blog](https://nx.dev/blog)
+It rewrites `projects/` and prints the total work for each tier. Memory shares
+and durations are spread evenly over each tier's range and shuffled with a
+fixed seed, so a task keeps the same size from run to run.
