@@ -5,7 +5,7 @@
   "tags": ["tier:heavy"],
   "targets": {
     "heavy": {
-      "command": "node tools/scripts/memory-task.mjs heavy-11 0.614 191"
+      "command": "node tools/scripts/memory-task.mjs heavy-11 0.407 191"
     }
   }
 }

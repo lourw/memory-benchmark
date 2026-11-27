@@ -7,16 +7,19 @@ uses almost no CPU, and exits after a fixed time.
 
 | Tier     | Tasks | Memory per task | Duration  | Target   |
 | -------- | ----- | --------------- | --------- | -------- |
-| `heavy`  | 12    | 60-75%          | 180-300 s | `heavy`  |
+| `heavy`  | 12    | 40-48%          | 180-300 s | `heavy`  |
 | `medium` | 24    | 12-22%          | 60-150 s  | `medium` |
 | `small`  | 60    | 2-6%            | 5-30 s    | `small`  |
 
-Two heavy tasks never fit on one agent. A heavy task leaves 25-40% of the agent
-free, enough for one medium task or a handful of small ones. The heavy tasks
-are the longest, so they start first. With 3 agents they set a floor of about
-16 minutes. If top-up and backfill fill the room beside each heavy task with
-medium and small tasks, the run finishes close to that floor. If they don't,
-the medium and small tasks run after the heavy ones and the run takes longer.
+Percentages are of the agent's real memory (8601 MB on `linux-medium-js`). Nx
+Cloud packs against a smaller budget of 6144 MB, and the agent's own processes
+take about 900 MB of it. Heavy tasks are sized so that two never fit in that
+budget, while any small task, and sometimes a smaller medium one, still fits
+beside a heavy task. The heavy tasks are the longest, so they start first. With
+4 agents they set a floor of about 12 minutes. If top-up and backfill fill the
+room beside each heavy task with medium and small tasks, the run finishes close
+to that floor. If they don't, the medium and small tasks run after the heavy
+ones and the run takes longer.
 
 Memory is measured from the whole task process, so the resource profiles see
 the shares in the table. Profiles need a run or two to settle before packing
@@ -28,7 +31,7 @@ uses them.
 npx nx run-many -t heavy medium small
 ```
 
-CI runs this on 3 `linux-medium-js` agents (`.nx/ci-config.yaml`) with
+CI runs this on 4 `linux-medium-js` agents (`.nx/ci-config.yaml`) with
 continuous assignment and task packing on (`.github/workflows/ci.yml`).
 
 Every task is cacheable. Bump `bust` in `nx.json` to make every task run again.
