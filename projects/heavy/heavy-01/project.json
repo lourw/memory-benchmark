@@ -2,10 +2,12 @@
   "name": "heavy-01",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
-  "tags": ["tier:heavy"],
+  "tags": [
+    "tier:heavy"
+  ],
   "targets": {
     "heavy": {
-      "command": "node tools/scripts/memory-task.mjs heavy-01 0.429 245"
+      "command": "node tools/scripts/memory-task.mjs heavy-01 0.434 183 0.08 0.55 0.8"
     }
   }
 }

@@ -3,18 +3,40 @@
 // Usage: node tools/scripts/generate-projects.mjs
 //
 // Change TIERS below and re-run to reshape the benchmark. Each task gets a fixed
-// memory share and duration, spread evenly over its tier's range and shuffled
-// with a fixed seed, so every run of the benchmark has the same tasks and their
-// resource profiles settle after a run or two.
+// peak memory share and duration, spread evenly over its tier's range and
+// shuffled with a fixed seed, so every run of the benchmark has the same tasks
+// and their resource profiles settle after a run or two.
+//
+// A tier with `ramp` gives every task the same memory shape: it holds `low`
+// until `start` of its run, climbs to its peak by `end`, and holds the peak
+// until it exits. A tier without `ramp` holds its peak from the start.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+// Shares are of the agent's real memory (8601 MB on linux-medium-js). Nx Cloud
+// packs against a 6144 MB budget, plus about 160 MB of overhead per task.
 const TIERS = [
-  // Two of these never fit on one agent. Each leaves 25-40% of the agent free,
-  // enough for one medium task or a handful of small ones.
-  { tier: 'heavy', count: 12, mem: [0.6, 0.75], seconds: [180, 300] },
-  { tier: 'medium', count: 24, mem: [0.12, 0.22], seconds: [60, 150] },
-  { tier: 'small', count: 60, mem: [0.02, 0.06], seconds: [5, 30] },
+  // Two never fit at their peaks (2 x 40% = 6880 MB > 6144 MB). Before the
+  // ramp they hold 8%, so a packer that reads memory over time can start
+  // mediums, many smalls, or a second heavy beside one early in its run. A
+  // packer that reserves each task's peak for its whole run can fit only one
+  // medium or a few smalls beside a heavy.
+  {
+    tier: 'heavy',
+    count: 20,
+    mem: [0.4, 0.48],
+    seconds: [150, 240],
+    ramp: { low: 0.08, start: 0.55, end: 0.8 },
+  },
+  {
+    tier: 'medium',
+    count: 40,
+    mem: [0.12, 0.2],
+    seconds: [45, 120],
+    ramp: { low: 0.03, start: 0.5, end: 0.75 },
+  },
+  // Flat and short: the filler that packs into whatever room is left.
+  { tier: 'small', count: 120, mem: [0.01, 0.03], seconds: [5, 30] },
 ];
 
 const ROOT = 'projects';
@@ -48,7 +70,7 @@ rmSync(ROOT, { recursive: true, force: true });
 const random = mulberry32(20261127);
 const summary = [];
 
-for (const { tier, count, mem, seconds } of TIERS) {
+for (const { tier, count, mem, seconds, ramp } of TIERS) {
   const mems = shuffled(spread(mem, count), random);
   const durations = shuffled(spread(seconds, count), random);
   const width = String(count).length;
@@ -57,6 +79,7 @@ for (const { tier, count, mem, seconds } of TIERS) {
     const name = `${tier}-${String(i + 1).padStart(Math.max(2, width), '0')}`;
     const memFraction = Number(mems[i].toFixed(3));
     const durationSeconds = Math.round(durations[i]);
+    const shape = ramp ? ` ${ramp.low} ${ramp.start} ${ramp.end}` : '';
     const dir = join(ROOT, tier, name);
     mkdirSync(dir, { recursive: true });
     const project = {
@@ -66,7 +89,7 @@ for (const { tier, count, mem, seconds } of TIERS) {
       tags: [`tier:${tier}`],
       targets: {
         [tier]: {
-          command: `node tools/scripts/memory-task.mjs ${name} ${memFraction} ${durationSeconds}`,
+          command: `node tools/scripts/memory-task.mjs ${name} ${memFraction} ${durationSeconds}${shape}`,
         },
       },
     };

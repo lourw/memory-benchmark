@@ -2,10 +2,12 @@
   "name": "medium-03",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
-  "tags": ["tier:medium"],
+  "tags": [
+    "tier:medium"
+  ],
   "targets": {
     "medium": {
-      "command": "node tools/scripts/memory-task.mjs medium-03 0.133 64"
+      "command": "node tools/scripts/memory-task.mjs medium-03 0.126 83 0.03 0.5 0.75"
     }
   }
 }

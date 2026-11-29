@@ -1,0 +1,13 @@
+{
+  "name": "small-047",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "tags": [
+    "tier:small"
+  ],
+  "targets": {
+    "small": {
+      "command": "node tools/scripts/memory-task.mjs small-047 0.02 8"
+    }
+  }
+}
