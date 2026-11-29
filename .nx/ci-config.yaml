@@ -1,13 +1,5 @@
 dte:
   distribute-on: 4 linux-medium-js
-  # Temporary: run each heavy task alone while there are no resource profiles.
-  # Without profiles, packing falls back to 3 tasks per agent and three heavy
-  # tasks at their peaks run out of memory. Remove once profiles exist.
-  assignment-rules:
-    - targets: [heavy]
-      run-on:
-        - agent: linux-medium-js
-          parallelism: 1
 
 lifecycle:
   stop-after:
