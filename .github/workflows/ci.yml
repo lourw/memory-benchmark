@@ -15,6 +15,7 @@ jobs:
   main:
     env:
       NX_CLOUD_VERBOSE_LOGGING: true
+      NX_CLOUD_PACKING_MEM_CURVE_ADMISSION: true
       # Forwarded to workers via workers.with-env-vars in .nx/ci-config.yaml
       NX_CLOUD_CONTINUOUS_ASSIGNMENT: true
       NX_CLOUD_AUTO_TASK_PACKING: true
