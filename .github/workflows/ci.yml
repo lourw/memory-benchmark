@@ -20,6 +20,7 @@ jobs:
       NX_CLOUD_AUTO_TASK_PACKING: true
       NX_CLOUD_AGENT_TASK_QUEUE: true
       NX_CLOUD_BUFFER_TASK_COMPLETIONS: true
+      NX_CLOUD_V4_SHARED_WORKER_PROCESS: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
